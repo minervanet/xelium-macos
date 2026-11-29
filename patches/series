@@ -24,7 +24,6 @@ helium/macos/helium-immersive-fullscreen.patch
 helium/macos/fix-history-swiper-lifetime.patch
 helium/settings/ui-density-settings.patch
 helium/ui/layout/address-bar-in-sidebar.patch
-helium/ui/comfortable-vertical-tabs.patch
 helium/ui/rounded-frame-thickness.patch
 helium/ui/sidebar-min-width.patch
 helium/ui/compact-toolbar-vertical.patch
