@@ -1,12 +1,15 @@
---- a/chrome/browser/ui/BUILD.gn
-+++ b/chrome/browser/ui/BUILD.gn
-@@ -3554,4 +3554,6 @@
-       "views/frame/browser_view.cc",
-       "views/frame/horizontal_tab_strip_region_view.cc",
-       "views/frame/horizontal_tab_strip_region_view.h",
-+      "views/tabs/vertical/vertical_tab_strip_header_view.cc",
-+      "views/tabs/vertical/vertical_tab_strip_header_view.h",
-       "views/frame/vertical_tab_strip_region_view.cc",
+--- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+@@ -14,2 +14,3 @@
+     "vertical_tab_strip_focus_swipe_controller.h",
++    "vertical_tab_strip_header_view.h",
+     "vertical_tab_strip_scroll_bar.h",
+--- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+@@ -45,2 +45,3 @@
+     "vertical_tab_strip_focus_swipe_controller.cc",
++    "vertical_tab_strip_header_view.cc",
+     "vertical_tab_strip_scroll_bar.cc",
 --- a/chrome/app/settings_strings.grdp
 +++ b/chrome/app/settings_strings.grdp
 @@ -310,6 +310,9 @@
@@ -650,36 +653,32 @@
 +      std::make_unique<VerticalTabStripHeaderView>(browser_view), 0);
 +
    // --------------
-@@ -262,6 +266,12 @@
+@@ -305,5 +305,11 @@
+   if (resize_area_->GetVisible() && IsHitInView(resize_area_, point)) {
      return false;
    }
- 
+
 +  if (IsHitInView(header_view_, point)) {
 +    gfx::Point point_in_header = point;
 +    views::View::ConvertPointToTarget(this, header_view_, &point_in_header);
 +    return header_view_->IsPositionInWindowCaption(point_in_header);
 +  }
 +
-   if (IsHitInView(bottom_button_container_, point)) {
-     gfx::Point point_in_child = point;
-     views::View::ConvertPointToTarget(this, bottom_button_container_,
-@@ -384,9 +394,13 @@
- 
+   if (content_area_view_->GetVisible() &&
+@@ -517,7 +517,11 @@
  gfx::Size VerticalTabStripRegionView::GetMinimumSize() const {
    auto min_size = BaseTabStripRegionView::GetMinimumSize();
 +  const int min_uncollapsed =
 +      (browser_view() && browser_view()->IsVerticalAddressBarInSidebar())
 +          ? VerticalTabStripHeaderView::kMinimumWidth
-+          : kUncollapsedMinWidth;
++          : tabs::kVerticalTabStripUncollapsedMinWidth;
    min_size.set_width((state_controller_->IsCollapsed() || IsAnimatingSize())
-                          ? kCollapsedWidth
--                         : kUncollapsedMinWidth);
-+                         : min_uncollapsed);
+                          ? GetVerticalTabStripCollapsedWidth()
+-                         : tabs::kVerticalTabStripUncollapsedMinWidth);
++                         : min_uncollapsed;
    return min_size;
  }
- 
-@@ -397,8 +411,13 @@
-       BrowserAnimationController::From(browser_view()->browser());
+@@ -530,6 +530,11 @@
    const auto motion =
        controller->GetCurrentMotion(TabStripAnimations::kVerticalTabStrip);
 +  const int target_uncollapsed_width =
@@ -688,34 +687,35 @@
 +                     VerticalTabStripHeaderView::kMinimumWidth)
 +          : target_collapse_state_.uncollapsed_width;
    const int expand_amount =
--      std::max(0, target_collapse_state_.uncollapsed_width - kCollapsedWidth);
-+      std::max(0, target_uncollapsed_width - kCollapsedWidth);
+-      std::max(0, target_collapse_state_.uncollapsed_width -
+-                      GetVerticalTabStripCollapsedWidth());
++      std::max(0, target_uncollapsed_width -
++                     GetVerticalTabStripCollapsedWidth());
    const double expand_percent =
-       *controller->GetCurrentValue(TabStripAnimations::kVerticalTabStrip,
-                                    TabStripAnimations::kTabStripWidth);
-@@ -586,12 +605,20 @@
-     state_controller_->SetIsResizing(false);
+@@ -741,12 +741,19 @@
    }
- 
+
+   tabs::VerticalTabStripState new_state;
 +  const int min_uncollapsed =
 +      (browser_view() && browser_view()->IsVerticalAddressBarInSidebar())
 +          ? VerticalTabStripHeaderView::kMinimumWidth
-+          : kUncollapsedMinWidth;
-+  const int collapse_snap_width = (min_uncollapsed + kCollapsedWidth) / 2;
-+
-   tabs::VerticalTabStripState new_state;
--  new_state.collapsed = proposed_width <= kCollapseSnapWidth;
++          : tabs::kVerticalTabStripUncollapsedMinWidth;
++  const int collapse_snap_width =
++      (min_uncollapsed + GetVerticalTabStripCollapsedWidth()) / 2;
 +  const bool can_collapse =
 +      !browser_view() || !browser_view()->IsVerticalAddressBarInSidebar();
+-  new_state.collapsed =
+-      proposed_width <= tabs::kVerticalTabStripCollapseSnapWidth;
 +  new_state.collapsed = can_collapse && proposed_width <= collapse_snap_width;
    new_state.uncollapsed_width = target_collapse_state_.uncollapsed_width;
    if (!new_state.collapsed) {
      new_state.uncollapsed_width =
--        std::clamp(proposed_width, kUncollapsedMinWidth, kUncollapsedMaxWidth);
-+        std::clamp(proposed_width, min_uncollapsed, kUncollapsedMaxWidth);
-     if (std::abs(new_state.uncollapsed_width -
-                  tabs::kVerticalTabStripDefaultUncollapsedWidth) <
-         kSnapDistance) {
+-        std::clamp(proposed_width, tabs::kVerticalTabStripUncollapsedMinWidth,
+-                   tabs::kVerticalTabStripUncollapsedMaxWidth);
++    std::clamp(proposed_width, min_uncollapsed,
++                   tabs::kVerticalTabStripUncollapsedMaxWidth);
+     const int default_uncollapsed_width =
+         GetVerticalTabStripDefaultUncollapsedWidth();
 @@ -779,6 +806,10 @@
    // the collapsing state.
    bool collapsed = state != tabs::VerticalTabStripCollapseState::kExpanded;
@@ -739,10 +739,9 @@
  END_METADATA
 --- a/chrome/browser/ui/views/frame/browser_view.h
 +++ b/chrome/browser/ui/views/frame/browser_view.h
-@@ -61,6 +61,7 @@
- #include "ui/gfx/animation/animation_delegate.h"
- #include "ui/gfx/animation/slide_animation.h"
+@@ -65,5 +65,6 @@
  #include "ui/gfx/native_ui_types.h"
+ #include "ui/views/animation/animation_delegate_views.h"
 +#include "ui/views/bubble/bubble_border.h"
  #include "ui/views/controls/button/button.h"
  #include "ui/views/controls/webview/unhandled_keyboard_event_handler.h"
@@ -974,7 +973,7 @@
  
 +  MaybeShowBookmarkBar(GetActiveWebContents());
    UpdateZenModeState();
-@@ -1930,13 +2029,23 @@
+@@ -2096,14 +2096,24 @@
      // Unpinned chrome should slide out from its current position.
      if (IsZenModeSideChromePinned()) {
        zen_side_chrome_animation_.Reset(1);
@@ -998,7 +997,8 @@
 +    UpdateZenModeRevealFromCursor();
    }
  
-   UpdateZenModeExpandOnHoverLock();
+   UpdateZenModeTabStripCollapse();
+   UpdateZenCollapseButtonVisibility();
 @@ -1957,6 +2066,7 @@
    if (multi_contents_view_) {
      multi_contents_view_->MaybeUpdateContentsBorderAndOverlay();
