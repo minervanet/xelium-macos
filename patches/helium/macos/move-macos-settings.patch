@@ -1,16 +1,16 @@
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -263,16 +263,6 @@ export function getHtml(this: SettingsAp
+@@ -239,16 +239,8 @@ export function getHtml(this: SettingsAp
+       <settings-toggle-button id="showZoomIndicator"
+           pref-key="helium.browser.show_zoom_indicator"
            label="$i18n{showZoomIndicator}">
        </settings-toggle-button>
      </div>
 -<if expr="is_macosx">
--    <settings-toggle-button class="hr"
--        pref-key="webkit.webprefs.tabs_to_links"
+-    <settings-toggle-button class="hr" pref-key="webkit.webprefs.tabs_to_links"
 -        label="$i18n{tabsToLinks}">
 -    </settings-toggle-button>
--    <settings-toggle-button class="hr"
--        pref-key="browser.confirm_to_quit"
+-    <settings-toggle-button class="hr" pref-key="browser.confirm_to_quit"
 -        label="$i18n{warnBeforeQuitting}">
 -    </settings-toggle-button>
 -</if>
