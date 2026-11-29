@@ -110,7 +110,11 @@ configure_siso() {
   local backend=""
   if [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
     export SISO_REAPI_INSTANCE="${SISO_REAPI_INSTANCE:-main}"
-    backend=nativelink.star
+    # Backend config override (absolute path or relative to siso's
+    # backend_config dir). Defaults to the Nativelink config; point it at
+    # devutils/siso-backend-buildbuddy.star for BuildBuddy Cloud, which
+    # needs a modern executor image (default pool is Ubuntu 16.04).
+    backend="${SISO_BACKEND_CONFIG_PATH:-nativelink.star}"
   fi
 
   python3 "$_src_dir/build/config/siso/configure_siso.py" \
