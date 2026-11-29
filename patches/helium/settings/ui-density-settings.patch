@@ -1,41 +1,14 @@
---- a/chrome/app/settings_strings.grdp
-+++ b/chrome/app/settings_strings.grdp
-@@ -247,6 +247,15 @@
-         Reset to default theme
-       </message>
-     </if>
-+    <message name="IDS_SETTINGS_UI_DENSITY" desc="Label for the dropdown that controls the size of the browser UI, such as tabs, toolbar buttons and the address bar.">
-+      Interface size
-+    </message>
-+    <message name="IDS_SETTINGS_UI_DENSITY_STANDARD" desc="Standard option in the interface size dropdown, which uses the default compact sizes.">
-+      Standard
-+    </message>
-+    <message name="IDS_SETTINGS_UI_DENSITY_COMFORTABLE" desc="Comfortable option in the interface size dropdown, which makes tabs, toolbar buttons and the address bar larger.">
-+      Comfortable
-+    </message>
-     <message name="IDS_SETTINGS_CUSTOMIZE_TOOLBAR" desc="Text of the button which allows you to customize your toolbar.">
-       Customize your toolbar
-     </message>
---- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
-+++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -322,5 +322,6 @@ const PrefsUtil::TypedPrefMap& PrefsUtil
-   // Appearance settings.
-   (*s_allowlist)[::prefs::kCtrlTabMru] = settings_api::PrefType::kBoolean;
-   (*s_allowlist)[::prefs::kCurrentThemeID] = settings_api::PrefType::kString;
-+  (*s_allowlist)[::prefs::kHeliumUiDensity] = settings_api::PrefType::kNumber;
-   (*s_allowlist)[::prefs::kPinnedActions] = settings_api::PrefType::kList;
-   (*s_allowlist)[themes::kPolicyThemeColor] = settings_api::PrefType::kNumber;
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 @@ -4,6 +4,7 @@
- 
+
  import {html} from '//resources/lit/v3_0/lit.rollup.js';
- 
+
 +import {RestartType} from '../relaunch_mixin_lit.js';
  import type {SettingsAppearancePageElement} from './appearance_page.js';
- 
+
  export function getHtml(this: SettingsAppearancePageElement) {
-@@ -49,6 +50,22 @@ export function getHtml(this: SettingsAp
+@@ -50,6 +50,22 @@ export function getHtml(this: SettingsAp
        </div>
  </if>
      </div>
@@ -56,8 +29,10 @@
 +      </settings-dropdown-menu>
 +    </div>
      <div id="toolbarRow" class="settings-row">
-       <cr-link-row id="customizeToolbar"
-           label="$i18n{customizeToolbar}"
+       <cr-link-row id="customizeToolbar" label="$i18n{customizeToolbar}"
+           @click="${this.onCustomizeToolbarClick_}" external>
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 @@ -264,7 +264,12 @@ export function getHtml(this: SettingsAp
        </settings-toggle-button>
      </div>
@@ -90,26 +65,27 @@
  import {routes} from '../route.js';
  import {Router} from '../router.js';
  import {SettingsViewMixinLit} from '../settings_page/settings_view_mixin_lit.js';
-@@ -168,6 +169,8 @@ export class SettingsAppearancePageEleme
+@@ -173,5 +174,7 @@
        showGlassEffectEnabled_: {type: Boolean},
        ntpSimplificationBookmarksBarEnabled_: {type: Boolean},
        bookmarksBarOptions_: {type: Array},
 +      uiDensityPref_: {type: Object},
 +      uiDensityOptions_: {type: Array},
-       showVerticalTabsExpandOnHoverEnabled_: {type: Boolean},
        showOrganizerPanelEnabled_: {type: Boolean},
        showEverythingMenuEnabled_: {type: Boolean},
-@@ -266,6 +269,18 @@ export class SettingsAppearancePageEleme
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -267,6 +267,18 @@
      {value: 2, name: loadTimeData.getString('bookmarksBarAlwaysHide')},
    ];
- 
+
 +  protected accessor uiDensityPref_: PrefObject<number>|undefined = undefined;
 +
 +  // The values in this array must match the HeliumUiDensity enum defined in
 +  // chrome/browser/ui/layout_constants.h.
 +  protected accessor uiDensityOptions_: DropdownMenuOptionList = [
-+    {value: 0, name: loadTimeData.getString('uiDensityStandard')},
-+    {value: 1, name: loadTimeData.getString('uiDensityComfortable')},
++    {value: 0, name: loadTimeData.getString('uiDensityDefault')},
++    {value: 1, name: loadTimeData.getString('uiDensitySpacious')},
 +  ];
 +
 +  private uiDensityAtStartup_: number =
@@ -118,7 +94,9 @@
    protected accessor sidePanelAlignmentOptions_: DropdownMenuOptionList = [
      {value: 'false', name: loadTimeData.getString('uiFeatureAlignLeft')},
      {value: 'true', name: loadTimeData.getString('uiFeatureAlignRight')},
-@@ -333,6 +348,7 @@ export class SettingsAppearancePageEleme
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -348,6 +361,7 @@ export class SettingsAppearancePageEleme
        'browser.show_forward_button': 'showForwardButtonPref_',
        'browser.show_home_button': 'showHomeButtonPref_',
        'extensions.theme.id': 'themeIdPref_',
@@ -126,10 +104,12 @@
        // <if expr="is_linux">
        'extensions.theme.system_theme': 'themeSystemThemePref_',
        // </if>
-@@ -458,6 +474,16 @@ export class SettingsAppearancePageEleme
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -458,6 +471,16 @@ export class SettingsAppearancePageEleme
      this.appearanceBrowserProxy_.openCustomizeChrome();
    }
- 
+
 +  // The density is read once at startup, so changing it needs a restart.
 +  protected shouldShowUiDensityRestart_(): boolean {
 +    return !!this.uiDensityPref_ &&
@@ -143,36 +123,18 @@
    protected onCustomizeToolbarClick_() {
      this.appearanceBrowserProxy_.openCustomizeChromeToolbarSection();
    }
---- a/chrome/browser/ui/webui/settings/BUILD.gn
-+++ b/chrome/browser/ui/webui/settings/BUILD.gn
-@@ -273,5 +273,6 @@ source_set("impl") {
-     "//chrome/browser/ui:chrome_pages",
-     "//chrome/browser/ui:confirm_bubble",
-+    "//chrome/browser/ui:layout_constants",
-     "//chrome/browser/ui:managed_ui",
-     "//chrome/browser/ui:singleton_tabs",
-     "//chrome/browser/ui:ui_features",
 --- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
 +++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -50,5 +50,6 @@
- #include "chrome/browser/subscription_eligibility/subscription_eligibility_service_factory.h"
- #include "chrome/browser/sync/sync_service_factory.h"
-+#include "chrome/browser/ui/layout_constants.h"
- #include "chrome/browser/ui/managed_ui.h"
- #include "chrome/browser/ui/omnibox/omnibox_next_features.h"
- #include "chrome/browser/ui/side_panel/side_panel_prefs.h"
-@@ -589,6 +590,9 @@ void AddAppearanceStrings(content::WebUI
-       {"enterCustomWebAddress", IDS_SETTINGS_ENTER_CUSTOM_WEB_ADDRESS},
-       {"homeButtonDisabled", IDS_SETTINGS_HOME_BUTTON_DISABLED},
+@@ -628,3 +628,6 @@
        {"themes", IDS_SETTINGS_THEMES},
 +      {"uiDensity", IDS_SETTINGS_UI_DENSITY},
-+      {"uiDensityStandard", IDS_SETTINGS_UI_DENSITY_STANDARD},
-+      {"uiDensityComfortable", IDS_SETTINGS_UI_DENSITY_COMFORTABLE},
++      {"uiDensityDefault", IDS_SETTINGS_UI_DENSITY_DEFAULT},
++      {"uiDensitySpacious", IDS_SETTINGS_UI_DENSITY_SPACIOUS},
        {"customizeToolbar", IDS_SETTINGS_CUSTOMIZE_TOOLBAR},
        {"chromeColors", IDS_SETTINGS_CHROME_COLORS},
-       {"colorSchemeMode", IDS_SETTINGS_COLOR_SCHEME_MODE},
-@@ -677,6 +681,8 @@ void AddAppearanceStrings(content::WebUI
- 
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -736,5 +736,7 @@
    html_source->AddString("presetZoomFactors",
                           zoom::GetPresetZoomFactorsAsJSON());
 +  html_source->AddInteger("uiDensityAtStartup",
