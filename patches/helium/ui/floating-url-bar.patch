@@ -159,8 +159,8 @@
  class HistoryClustersSidePanelCoordinator;
  class HistorySidePanelCoordinator;
  class ImmersiveModeController;
-@@ -469,6 +471,12 @@
-       send_tab_to_self_iph_controller_;
+@@ -464,6 +464,12 @@
+   std::unique_ptr<TabGroupFocusIphController> tab_group_focus_iph_controller_;
    std::unique_ptr<VerticalTabIphController> vertical_tab_iph_controller_;
    std::unique_ptr<HeliumLayoutStateController> helium_layout_state_controller_;
 +  // Per-window native command bar. Owned here so the command handler can
@@ -250,7 +250,7 @@
        break;
      case IDC_DUPLICATE_TAB:
        DuplicateTab(browser_);
-@@ -2090,6 +2101,9 @@
+@@ -2188,6 +2188,9 @@
    // These are always enabled; the menu determines their menu item visibility.
    command_updater_->UpdateCommandEnabled(IDC_UPGRADE_DIALOG, true);
    command_updater_->UpdateCommandEnabled(IDC_HELIUM_SERVICES_OPEN, true);
@@ -259,7 +259,7 @@
 +  command_updater_->UpdateCommandEnabled(IDC_HELIUM_COMMAND_BAR, true);
    command_updater_->UpdateCommandEnabled(IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN,
                                           false);
-   command_updater_->UpdateCommandEnabled(IDC_SET_BROWSER_AS_DEFAULT, true);
+   command_updater_->UpdateCommandEnabled(IDC_TOGGLE_ZEN_MODE, normal_window);
 
 --- a/chrome/browser/ui/browser_ui_prefs.cc
 +++ b/chrome/browser/ui/browser_ui_prefs.cc
@@ -281,12 +281,13 @@
 
 --- a/chrome/browser/ui/accelerator_table.cc
 +++ b/chrome/browser/ui/accelerator_table.cc
-@@ -75,6 +75,8 @@
+@@ -68,7 +68,9 @@
      {ui::VKEY_L, ui::EF_PLATFORM_ACCELERATOR, IDC_FOCUS_LOCATION},
      {ui::VKEY_L, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,
       IDC_TOGGLE_ZEN_MODE_TOP_CHROME_PIN},
 +    {ui::VKEY_K, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,
 +     IDC_HELIUM_COMMAND_BAR},
+     {ui::VKEY_T, ui::EF_PLATFORM_ACCELERATOR, IDC_NEW_TAB},
      {ui::VKEY_O, ui::EF_PLATFORM_ACCELERATOR, IDC_OPEN_FILE},
      {ui::VKEY_P, ui::EF_PLATFORM_ACCELERATOR, IDC_PRINT},
      {ui::VKEY_R, ui::EF_PLATFORM_ACCELERATOR, IDC_RELOAD},
@@ -340,7 +341,7 @@
 
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -327,6 +327,10 @@
+@@ -331,6 +331,10 @@
    (*s_allowlist)[::prefs::kVisualTabSwitcher] =
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kVisualTabSwitcherList] =
@@ -349,7 +350,7 @@
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[::prefs::kHeliumLinkPeekEnabled] =
        settings_api::PrefType::kBoolean;
-   (*s_allowlist)[::prefs::kShiftRightClickContextMenu] =
+   (*s_allowlist)[::prefs::kHeliumPersistentPins] =
        settings_api::PrefType::kBoolean;
 
 --- a/chrome/browser/global_keyboard_shortcuts_mac.mm
