@@ -31,15 +31,13 @@
        base::FeatureList::IsEnabled(features::kTabHoverCardImages));
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-@@ -171,7 +171,8 @@
-       bookmarksBarOptions_: {type: Array},
-       uiDensityPref_: {type: Object},
-       uiDensityOptions_: {type: Array},
+@@ -180,5 +180,6 @@
        roundedFramePref_: {type: Object},
 +      frameThicknessPref_: {type: Object},
        roundedFrameThicknessOptions_: {type: Array},
-       showVerticalTabsExpandOnHoverEnabled_: {type: Boolean},
        showOrganizerPanelEnabled_: {type: Boolean},
+       showEverythingMenuEnabled_: {type: Boolean},
+       showResetPinnedActionsButton_: {type: Boolean},
 @@ -281,15 +281,21 @@
    protected accessor roundedFramePref_: PrefObject<boolean>|undefined =
        undefined;
