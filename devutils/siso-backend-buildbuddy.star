@@ -5,10 +5,11 @@
 """Siso backend config for BuildBuddy Cloud RBE.
 
 Same shape as the Nativelink backend (remote generators only, Linux
-workers), but pins a modern executor image: BuildBuddy's default pool
-still runs Ubuntu 16.04 (python3.6), which breaks generator actions
-(e.g. mojom bindings need f-string-era Python). Ubuntu 22.04 ships
-Python 3.10.
+workers), but pins Google's own Siso Chromium worker image (public GCR):
+hermetic toolchains, modern Python, Node — everything generator and
+compile actions need. BuildBuddy's default pool image is Ubuntu 16.04
+(python3.6, too old for mojom bindings), and bare ubuntu:22.04 has no
+python3 at all.
 """
 
 load("@builtin//struct.star", "module")
@@ -17,7 +18,7 @@ load("@builtin//struct.star", "module")
 def __platform_properties(ctx):
     properties = {
         "OSFamily": "Linux",
-        "container-image": "docker://ubuntu:22.04",
+        "container-image": "docker://gcr.io/chops-public-images-prod/rbe/siso-chromium/linux@sha256:d7cb1ab14a0f20aa669c23f22c15a9dead761dcac19f43985bf9dd5f41fbef3a",
         "cpu_count": "1",
     }
     return {
