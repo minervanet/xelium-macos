@@ -5,7 +5,7 @@
  int GetLayoutConstant(LayoutConstant constant) {
    const bool touch_ui = ui::TouchUiController::Get()->touch_ui();
 +  const bool comfortable =
-+      GetHeliumUiDensity() == HeliumUiDensity::kComfortable;
++      GetHeliumUiDensity() == HeliumUiDensity::kSpacious;
    switch (constant) {
      case LayoutConstant::kHeliumBasePadding:
        return 3;
@@ -71,7 +71,7 @@
  gfx::Insets GetLayoutInsets(LayoutInset inset) {
    const bool touch_ui = ui::TouchUiController::Get()->touch_ui();
 +  const bool comfortable =
-+      GetHeliumUiDensity() == HeliumUiDensity::kComfortable;
++      GetHeliumUiDensity() == HeliumUiDensity::kSpacious;
    switch (inset) {
      case DOWNLOAD_ICON:
        return gfx::Insets(4);

@@ -5,12 +5,12 @@
                               base::Time());
    registry->RegisterBooleanPref(prefs::kHeliumDefaultBrowserRejected, false);
 -  registry->RegisterIntegerPref(prefs::kHeliumUiDensity,
--                                static_cast<int>(HeliumUiDensity::kStandard));
+-                                static_cast<int>(HeliumUiDensity::kDefault));
 -  registry->RegisterIntegerPref(prefs::kHeliumRoundedFrameThickness, 1);
 +  // Xelium defaults: comfortable interface size and an 8px rounded frame.
 +  registry->RegisterIntegerPref(
 +      prefs::kHeliumUiDensity,
-+      static_cast<int>(HeliumUiDensity::kComfortable));
++      static_cast<int>(HeliumUiDensity::kSpacious));
 +  registry->RegisterIntegerPref(prefs::kHeliumRoundedFrameThickness, 8);
  
  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)

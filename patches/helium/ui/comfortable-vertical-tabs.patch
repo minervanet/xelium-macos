@@ -22,7 +22,7 @@
  constexpr int kGroupHeaderVerticalMargin = 3;
 +
 +int GetGroupHeaderHeight() {
-+  return GetHeliumUiDensity() == HeliumUiDensity::kComfortable ? 32 : 26;
++  return GetHeliumUiDensity() == HeliumUiDensity::kSpacious ? 32 : 26;
 +}
  }  // namespace
  

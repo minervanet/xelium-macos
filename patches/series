@@ -22,7 +22,6 @@ helium/macos/lockdown-mode-imageio.patch
 helium/macos/disable-chromium-immersive-fullscreen.patch
 helium/macos/helium-immersive-fullscreen.patch
 helium/macos/fix-history-swiper-lifetime.patch
-helium/core/ui-density-prefs.patch
 helium/settings/ui-density-settings.patch
 helium/ui/layout/address-bar-in-sidebar.patch
 helium/ui/comfortable-vertical-tabs.patch
