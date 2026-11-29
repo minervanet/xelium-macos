@@ -252,17 +252,40 @@
 +}
 +
 +@end
---- a/chrome/browser/ui/BUILD.gn
-+++ b/chrome/browser/ui/BUILD.gn
-@@ -3357,6 +3357,8 @@ static_library("ui") {
-       "browser_shortcuts/browser_shortcut_platform_mac.h",
-       "browser_shortcuts/browser_shortcut_platform_mac.mm",
-       "views/helium/frame_corner_radius_mac.mm",
-+      "views/helium/fullscreen_window_controls_mac.h",
-+      "views/helium/fullscreen_window_controls_mac.mm",
-       "views/helium/native_frame_materials_mac.h",
-       "views/helium/native_frame_materials_mac.mm",
-     ]
+--- a/chrome/browser/ui/views/helium/BUILD.gn
++++ b/chrome/browser/ui/views/helium/BUILD.gn
+@@ -31,10 +31,24 @@
+   deps = [
+     "//chrome/browser/profiles:profile",
+     "//chrome/browser/ui:ui_features",
+     "//chrome/browser/ui/browser_window",
+     "//chrome/browser/ui/views/frame:browser_view_header",
+     "//chrome/common:constants",
+     "//components/prefs",
+     "//ui/views",
+   ]
+ }
++
++if (is_mac) {
++  source_set("fullscreen_window_controls") {
++    sources = [
++      "fullscreen_window_controls_mac.h",
++      "fullscreen_window_controls_mac.mm",
++    ]
++
++    deps = [
++      "//base",
++      "//components/remote_cocoa/app_shim",
++    ]
++  }
++}
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -1972,3 +1972,4 @@
+       "//chrome/browser/ui/views/bookmarks",
++      "//chrome/browser/ui/views/helium:fullscreen_window_controls",
+       "//chrome/browser/ui/views/tabs:tab_strip",
+       "//chrome/browser/ui/views/toolbar",
 --- a/chrome/browser/ui/views/frame/browser_frame_view.h
 +++ b/chrome/browser/ui/views/frame/browser_frame_view.h
 @@ -163,6 +163,9 @@ class BrowserFrameView : public views::F
@@ -330,12 +353,9 @@
  #include "chrome/browser/ui/immersive/immersive_mode_controller.h"
  #include "chrome/browser/ui/layout_constants.h"
  #include "chrome/browser/ui/tabs/tab_style.h"
-@@ -37,6 +38,7 @@
- #include "chrome/browser/ui/views/frame/browser_widget.h"
- #include "chrome/browser/ui/views/frame/caption_button_placeholder_container.h"
+@@ -41,3 +41,4 @@
  #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
 +#import "chrome/browser/ui/views/helium/fullscreen_window_controls_mac.h"
- #include "chrome/browser/ui/views/helium/native_frame_materials.h"
  #include "chrome/browser/ui/views/tabs/tab_strip.h"
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
 @@ -61,6 +63,7 @@
@@ -559,14 +579,14 @@
    if (base::FeatureList::IsEnabled(features::kAsyncFullscreenWindowState)) {
      PrepareFullscreen(IsFullscreen());
    } else {
-@@ -2964,7 +2971,6 @@ void BrowserView::FullscreenStateChanged
- 
+@@ -3034,7 +3034,6 @@
+
    multi_contents_view_->SetProperty(views::kWidgetForAnchoringKey,
                                      widget_for_anchoring);
 -  GetFrameView()->OnFullscreenStateChanged();
- 
- #endif  // BUILDFLAG(IS_MAC)
- 
+
+   // Reopen a popup that `OmniboxPopupView::OnFullscreenTransitionStarting()`
+   // closed for the transition. This runs after entering and after exiting, as
 @@ -2972,6 +2978,12 @@ void BrowserView::FullscreenStateChanged
        ->fullscreen_controller()
        ->WindowFullscreenStateChanged();
