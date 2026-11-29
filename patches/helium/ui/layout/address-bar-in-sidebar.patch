@@ -675,7 +675,7 @@
    min_size.set_width((state_controller_->IsCollapsed() || IsAnimatingSize())
                           ? GetVerticalTabStripCollapsedWidth()
 -                         : tabs::kVerticalTabStripUncollapsedMinWidth);
-+                         : min_uncollapsed;
++                         : min_uncollapsed);
    return min_size;
  }
 @@ -530,6 +530,11 @@
@@ -712,7 +712,7 @@
      new_state.uncollapsed_width =
 -        std::clamp(proposed_width, tabs::kVerticalTabStripUncollapsedMinWidth,
 -                   tabs::kVerticalTabStripUncollapsedMaxWidth);
-+    std::clamp(proposed_width, min_uncollapsed,
++        std::clamp(proposed_width, min_uncollapsed,
 +                   tabs::kVerticalTabStripUncollapsedMaxWidth);
      const int default_uncollapsed_width =
          GetVerticalTabStripDefaultUncollapsedWidth();
