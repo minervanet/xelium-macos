@@ -1,0 +1,32 @@
+--- a/build/config/siso/clang_all.star
++++ b/build/config/siso/clang_all.star
+@@ -16,6 +16,12 @@
+ load("./clang_code_coverage_wrapper.star", "clang_code_coverage_wrapper")
+ 
+ def __check_crash_diagnostics(ctx, args):
++    # Strict REAPI backends (e.g. BuildBuddy) reject output paths containing
++    # '..' components, and the crash dir below is registered as an auxiliary
++    # output dir as '<build>/../clang-crashreports'. Skip the registration:
++    # losing remote clang-crash capture beats failing every remote compile.
++    # Local builds are unaffected (the flag is still passed to clang).
++    return
+     # If multiple -fcrash-diagnostics-dir flags are provided, clang uses the last one.
+     crash_dir = None
+     skip = False
+--- a/build/config/siso/clang_mac.star
++++ b/build/config/siso/clang_mac.star
+@@ -23,7 +23,14 @@
+ def __step_config(ctx, step_config):
+     if config.get(ctx, "remote-link"):
+         fail("remote-link is not supported on Mac/iOS yet")
++    # NOTE: ctx.fs resolves relative to siso's invocation dir, which is
++    # always the output dir (autoninja -C out/Default from src). Fall back
++    # to a source-root-relative path when the plain relative lookup misses,
++    # otherwise the remote-mac-toolchain wrapper silently never engages and
++    # remote compiles attempt the macOS clang binary on Linux workers.
+     cfg = "buildtools/reclient_cfgs/chromium-browser-clang/rewrapper_mac.cfg"
++    if not ctx.fs.exists(cfg):
++        cfg = "../../buildtools/reclient_cfgs/chromium-browser-clang/rewrapper_mac.cfg"
+     if ctx.fs.exists(cfg):
+         step_config["executables"].append(
+             "buildtools/reclient_cfgs/chromium-browser-clang/clang_remote_wrapper",
