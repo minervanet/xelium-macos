@@ -434,22 +434,20 @@
          clip_content_for_animation =
              clip_content_for_animation || vertical_tab_strip_resize_animation;
 -        InsetHorizontal(unclipped_contents_region,
--                        VerticalTabStripRegionView::kCollapsedWidth,
+-                        GetVerticalTabStripCollapsedWidth(),
 -                        !vertical_right_aligned);
-+        InsetHorizontal(
-+            unclipped_contents_region,
-+            VerticalTabStripRegionView::kCollapsedWidth +
-+                vertical_tab_strip_content_frame_thickness,
-+            !vertical_right_aligned);
++        InsetHorizontal(unclipped_contents_region,
++                        GetVerticalTabStripCollapsedWidth() +
++                            vertical_tab_strip_content_frame_thickness,
++                        !vertical_right_aligned);
        } else {
 -        InsetHorizontal(unclipped_contents_region,
 -                        horizontal_layout.vertical_tab_strip_width,
 -                        !vertical_right_aligned);
-+        InsetHorizontal(
-+            unclipped_contents_region,
-+            horizontal_layout.vertical_tab_strip_width +
-+                vertical_tab_strip_content_frame_thickness,
-+            !vertical_right_aligned);
++        InsetHorizontal(unclipped_contents_region,
++                        horizontal_layout.vertical_tab_strip_width +
++                            vertical_tab_strip_content_frame_thickness,
++                        !vertical_right_aligned);
        }
      }
      layout.AddChild(views().vertical_tab_strip_region_view,
