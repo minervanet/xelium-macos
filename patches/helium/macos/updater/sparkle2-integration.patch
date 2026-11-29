@@ -183,17 +183,6 @@
  import("//components/captive_portal/core/features.gni")
  import("//components/compose/features.gni")
  import("//components/enterprise/buildflags/buildflags.gni")
-@@ -4606,6 +4607,10 @@ static_library("ui") {
-       "//ui/base/cursor",
-     ]
- 
-+    if (enable_sparkle) {
-+      public_configs = [ "//third_party/sparkle:sparkle_link_test" ]
-+    }
-+
-     # Any circular includes must depend on the target
-     # "//chrome/browser:browser_public_dependencies".
-     allow_circular_includes_from += [
 --- a/third_party/sparkle/Sparkle.xcodeproj/project.pbxproj
 +++ b/third_party/sparkle/Sparkle.xcodeproj/project.pbxproj
 @@ -465,6 +465,8 @@
