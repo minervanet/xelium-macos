@@ -83,7 +83,7 @@ write_gn_args() {
     fi
     echo 'symbol_level=1' >> "$args"
   else
-    if [ "$mode" = dev ] && [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
+    if [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
       echo 'use_remoteexec = true' >> "$args"
     elif command -v sccache >/dev/null 2>&1; then
       echo 'cc_wrapper="sccache"' >> "$args"
