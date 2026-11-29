@@ -429,8 +429,9 @@
        const int vertical_tab_strip_x =
            vertical_right_aligned
                ? params.visual_client_area.right() -
-@@ -1043,13 +1078,17 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
-                 TabStripAnimations::kCollapse;
+@@ -1165,14 +1165,16 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+         const bool vertical_tab_strip_resize_animation =
+             vertical_tab_strip_animation.is_expanding_or_collapsing();
          clip_content_for_animation =
              clip_content_for_animation || vertical_tab_strip_resize_animation;
 -        InsetHorizontal(unclipped_contents_region,
