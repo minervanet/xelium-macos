@@ -58,9 +58,14 @@ if [ "${SKIP_SIGN:-0}" = "1" ]; then
   fi
 else
   # Sparkle compares CFBundleVersion, so every release must have a newer one.
+  # NB: PlistBuddy `Set` fails on missing keys, so fall back to `Add`.
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $_build_number" \
+    "$_app/Contents/Info.plist" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $_build_number" \
     "$_app/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :SUFeedURL https://raw.githubusercontent.com/minervanet/xelium-macos/main/appcast.xml" \
+    "$_app/Contents/Info.plist" 2>/dev/null || \
+    /usr/libexec/PlistBuddy -c "Add :SUFeedURL string https://raw.githubusercontent.com/minervanet/xelium-macos/main/appcast.xml" \
     "$_app/Contents/Info.plist"
 
   if [ "${SKIP_NOTARIZE:-0}" = "1" ]; then
