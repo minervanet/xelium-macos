@@ -68,12 +68,10 @@
  }
 --- a/components/os_crypt/async/browser/keychain_key_provider.h
 +++ b/components/os_crypt/async/browser/keychain_key_provider.h
-@@ -8,10 +8,14 @@
- #include <stdint.h>
-
+@@ -10,9 +10,13 @@
  #include <string>
  #include <vector>
-
+ 
 +#include <Security/Security.h>
 +
  #include "base/containers/span.h"
@@ -83,11 +81,11 @@
 +#include "base/memory/weak_ptr.h"
  #include "base/types/expected.h"
  #include "components/os_crypt/async/browser/key_provider.h"
-@@ -29,7 +29,16 @@
-   public:
-    KeychainKeyProvider();
-    KeychainKeyProvider(std::string key_tag,
-                        base::span<const uint8_t> pbkdf2_salt);
+ 
+@@ -30,6 +34,15 @@
+   KeychainKeyProvider();
+   KeychainKeyProvider(std::string key_tag,
+                       base::span<const uint8_t> pbkdf2_salt);
 +
 +  // Fail-closed mode for interactive startup: retries failed reads and, if
 +  // the key stays unavailable, invokes `on_failure` instead of letting
@@ -97,14 +95,13 @@
 +                      base::span<const uint8_t> pbkdf2_salt,
 +                      base::OnceClosure on_failure);
 +
-    KeychainKeyProvider(const KeychainKeyProvider&) = delete;
-    KeychainKeyProvider& operator=(const KeychainKeyProvider&) = delete;
-    ~KeychainKeyProvider() override;
-@@ -64,10 +64,20 @@
-   // os_crypt_async::KeyProvider interface.
+   KeychainKeyProvider(const KeychainKeyProvider&) = delete;
+   KeychainKeyProvider& operator=(const KeychainKeyProvider&) = delete;
+   ~KeychainKeyProvider() override;
+@@ -52,9 +65,19 @@
    void GetKey(KeyCallback callback) override;
    bool UseForEncryption() override;
-
+ 
 +  void PostFailClosedKeyTask(KeyCallback callback,
 +                             int retries_remaining);
 +  void OnKeyReceived(KeyCallback callback,
@@ -114,12 +111,12 @@
 +  // Keeps the fail-closed policy after the one-shot notification is consumed.
 +  bool fail_closed_on_error_ = false;
 +  base::OnceClosure on_failure_;
-+  base::WeakPtrFactory<KeychainKeyProvider> weak_factory_{this};
    raw_ptr<crypto::apple::KeychainV2> keychain_for_testing_ = nullptr;
    const std::string key_tag_;
    const std::vector<uint8_t> pbkdf2_salt_;
++  base::WeakPtrFactory<KeychainKeyProvider> weak_factory_{this};
  };
-
+ 
  }  // namespace os_crypt_async
 --- a/components/os_crypt/async/browser/keychain_key_provider.mm
 +++ b/components/os_crypt/async/browser/keychain_key_provider.mm
