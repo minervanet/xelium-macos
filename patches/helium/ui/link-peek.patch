@@ -326,8 +326,8 @@
 +  if (IsShowing() || modifier_held) {
 +    return false;
 +  }
-+  if (params.disposition != WindowOpenDisposition::NEW_FOREGROUND_TAB &&
-+      params.disposition != WindowOpenDisposition::NEW_WINDOW) {
++  if (params.disposition != WindowOpenDisposition::kNewForegroundTab &&
++      params.disposition != WindowOpenDisposition::kNewWindow) {
 +    return false;
 +  }
 +  if (!browser_->GetProfile()->GetPrefs()->GetBoolean(

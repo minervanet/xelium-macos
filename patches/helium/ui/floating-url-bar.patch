@@ -1124,14 +1124,14 @@
 +// Opens |url|, reusing the active tab when it is a blank new tab page.
 +void HeliumCommandBarController::OpenUrl(const GURL& url) {
 +  NavigateParams params(browser_, url, ui::PAGE_TRANSITION_TYPED);
-+  params.disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
++  params.disposition = WindowOpenDisposition::kNewForegroundTab;
 +  // On the new tab page there is nothing to keep: navigate in place
 +  // instead of stacking another tab, no matter the Cmd+T/Cmd+L entry.
 +  TabStripModel* tab_strip = browser_->GetTabStripModel();
 +  content::WebContents* contents =
 +      tab_strip ? tab_strip->GetActiveWebContents() : nullptr;
 +  if (contents && IsNewTabUrl(contents->GetVisibleURL())) {
-+    params.disposition = WindowOpenDisposition::CURRENT_TAB;
++    params.disposition = WindowOpenDisposition::kCurrentTab;
 +  }
 +  Navigate(&params);
 +}
