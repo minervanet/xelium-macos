@@ -120,15 +120,7 @@
  }  // namespace os_crypt_async
 --- a/components/os_crypt/async/browser/keychain_key_provider.mm
 +++ b/components/os_crypt/async/browser/keychain_key_provider.mm
-@@ -7,15 +7,17 @@
- #include <array>
- #include <memory>
- #include <string>
- #include <utility>
- #include <vector>
-
- #include "base/apple/osstatus_logging.h"
- #include "base/command_line.h"
+@@ -15,7 +15,9 @@
  #include "base/containers/span.h"
  #include "base/containers/to_vector.h"
  #include "base/functional/bind.h"
@@ -138,25 +130,20 @@
  #include "base/types/expected.h"
  #include "components/os_crypt/async/common/algorithm.mojom.h"
  #include "components/os_crypt/common/keychain_password_mac.h"
-@@ -37,6 +37,9 @@
+@@ -36,6 +38,9 @@
      std::to_array<uint8_t>({'s', 'a', 'l', 't', 'y', 's', 'a', 'l', 't'});
  constexpr size_t kIterations = 1003;
-
+ 
 +constexpr base::TimeDelta kKeychainRetryDelay = base::Seconds(1);
 +constexpr int kMaxKeychainRetries = 3;
 +
  // This function runs on a worker thread and performs blocking Keychain IO.
  base::expected<Encryptor::Key, KeyProvider::KeyError> GetKeyTask(
      crypto::SubtlePassKey subtle_passkey,
-@@ -66,9 +66,46 @@
-   std::array<uint8_t, kDerivedKeySize> key_bytes;
-   crypto::kdf::Pbkdf2HmacSha1({.iterations = kIterations},
-                               base::as_byte_span(password), pbkdf2_salt,
-                               key_bytes, subtle_passkey);
-
+@@ -71,11 +76,63 @@
    return Encryptor::Key(key_bytes, mojom::Algorithm::kAES128CBC);
  }
-
+ 
 +// Same as GetKeyTask, but preserves the Keychain OSStatus so fail-closed mode
 +// can distinguish denied access from errors that are worth retrying.
 +base::expected<Encryptor::Key, OSStatus> GetKeyTaskWithOsStatus(
@@ -195,10 +182,10 @@
 +}
 +
  }  // namespace
-@@ -76,6 +76,21 @@
+ 
  KeychainKeyProvider::KeychainKeyProvider()
      : KeychainKeyProvider(kDefaultKeyTag, kDefaultSalt) {}
-
+ 
 +KeychainKeyProvider::KeychainKeyProvider(base::OnceClosure on_failure)
 +    : KeychainKeyProvider(kDefaultKeyTag, kDefaultSalt) {
 +  fail_closed_on_error_ = true;
@@ -217,7 +204,9 @@
  KeychainKeyProvider::KeychainKeyProvider(std::string key_tag,
                                           base::span<const uint8_t> pbkdf2_salt)
      : key_tag_(std::move(key_tag)), pbkdf2_salt_(base::ToVector(pbkdf2_salt)) {}
-@@ -154,12 +154,54 @@
+@@ -95,6 +152,10 @@
+ KeychainKeyProvider::~KeychainKeyProvider() = default;
+ 
  void KeychainKeyProvider::GetKey(KeyCallback callback) {
 +  if (fail_closed_on_error_) {
 +    PostFailClosedKeyTask(std::move(callback), kMaxKeychainRetries);
@@ -226,13 +215,10 @@
    // Apple's documentation [1] recommends accessing the keychain on a worker
    // thread. [1]
    // https://developer.apple.com/documentation/security/secitemcopymatching%28_%3A_%3A%29#Performance-considerations
-   base::ThreadPool::PostTaskAndReplyWithResult(
-       FROM_HERE, {base::TaskPriority::USER_BLOCKING, base::MayBlock()},
-       base::BindOnce(&GetKeyTask, crypto::SubtlePassKey{}, pbkdf2_salt_,
-                      keychain_for_testing_),
+@@ -105,6 +166,49 @@
        base::BindOnce(std::move(callback), key_tag_));
  }
-+
+ 
 +void KeychainKeyProvider::PostFailClosedKeyTask(KeyCallback callback,
 +                                               int retries_remaining) {
 +  base::ThreadPool::PostTaskAndReplyWithResult(
@@ -258,7 +244,12 @@
 +  // or canceled.
 +  if (retries_remaining > 0 && key.error() != errSecAuthFailed &&
 +      key.error() != errSecUserCanceled) {
-+    PostFailClosedKeyTask(std::move(callback), retries_remaining - 1);
++    base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
++        FROM_HERE,
++        base::BindOnce(&KeychainKeyProvider::PostFailClosedKeyTask,
++                       weak_factory_.GetWeakPtr(), std::move(callback),
++                       retries_remaining - 1),
++        kKeychainRetryDelay);
 +    return;
 +  }
 +
@@ -270,8 +261,10 @@
 +  }
 +}
 +
-
++
  bool KeychainKeyProvider::UseForEncryption() {
+   return true;
+ }
 --- a/chrome/app/generated_resources.grd
 +++ b/chrome/app/generated_resources.grd
 @@ -11998,6 +11998,9 @@ Check your passwords anytime in <ph name
