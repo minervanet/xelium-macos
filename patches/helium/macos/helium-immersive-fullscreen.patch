@@ -159,8 +159,7 @@
 +  // is hidden. Their visibility is controlled by Helium's toolbar instead.
 +  const bool rtl = window.windowTitlebarLayoutDirection ==
 +                   NSUserInterfaceLayoutDirectionRightToLeft;
-+  for (size_t i = 0; i < std::size(buttons); ++i) {
-+    const auto& entry = buttons[i];
++  for (size_t i = 0; const auto& entry : buttons) {
 +    NSButton* button = [NSWindow standardWindowButton:entry.type
 +                                       forStyleMask:style];
 +    if (!button) {
@@ -175,6 +174,7 @@
 +    frame.origin.y = (size.height - frame.size.height) / 2;
 +    button.frame = frame;
 +    [self addSubview:button];
++    ++i;
 +  }
 +
 +  // NSTrackingInVisibleRect follows layout changes without replacing the
