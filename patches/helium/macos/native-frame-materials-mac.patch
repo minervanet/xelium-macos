@@ -1,0 +1,19 @@
+--- a/chrome/browser/ui/views/helium/native_frame_materials.cc
++++ b/chrome/browser/ui/views/helium/native_frame_materials.cc
+@@ -44,9 +44,13 @@
+              : nullptr);
+ }
+ 
+-bool PlatformSupportsNativeFrameMaterials(const BrowserView& browser_view) {
+-  // Enabled by the platform patch that implements the material.
+-  return false;
++bool PlatformSupportsNativeFrameMaterials(const BrowserView&) {
++  // macOS browser windows are created translucent
++  // (BrowserWidget::kTranslucent, GlassFrameService), so the native material
++  // surface always exists under the frame. This engages the stroke-only
++  // frame band and the material-aware tab/strip painting instead of the
++  // opaque painted approximations.
++  return true;
+ }
+ 
+ }  // namespace helium

@@ -48,3 +48,4 @@ helium/ui/floating-url-bar.patch
 helium/ui/link-peek.patch
 z-xelium-signing-no-pre-notarize-spctl.patch
 helium/macos/siso-buildbuddy-rbe.patch
+helium/macos/native-frame-materials-mac.patch

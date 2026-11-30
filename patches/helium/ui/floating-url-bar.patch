@@ -535,7 +535,7 @@
 
 --- /dev/null
 +++ b/chrome/browser/ui/helium/helium_command_bar_controller.cc
-@@ -0,0 +1,599 @@
+@@ -0,0 +1,601 @@
 +// Copyright 2026 The Helium Authors
 +// You can use, redistribute, and/or modify this source code under
 +// the terms of the GPL-3.0 license that can be found in the LICENSE file.
@@ -715,8 +715,10 @@
 +          prefs::kHeliumCommandBarEnabled)) {
 +    return false;
 +  }
-+  // Swallow repeats while open; Esc closes.
++  // Toggle: a repeat press while open closes the bar instead of opening a
++  // new tab (Cmd+T) or refocusing the sidebar address bar (Cmd+L).
 +  if (IsShowing()) {
++    Hide();
 +    return true;
 +  }
 +  TabStripModel* tab_strip = browser_->GetTabStripModel();
@@ -1135,7 +1137,6 @@
 +  }
 +  Navigate(&params);
 +}
-
 --- /dev/null
 +++ b/chrome/browser/ui/helium/helium_command_bar_model.h
 @@ -0,0 +1,139 @@
@@ -1759,7 +1760,7 @@
 
 --- /dev/null
 +++ b/chrome/browser/ui/helium/helium_command_bar_view.cc
-@@ -0,0 +1,437 @@
+@@ -0,0 +1,449 @@
 +// Copyright 2026 The Helium Authors
 +// You can use, redistribute, and/or modify this source code under
 +// the terms of the GPL-3.0 license that can be found in the LICENSE file.
@@ -2180,6 +2181,18 @@
 +      // by probe) — and falling through would replay the select-all churn.
 +      // Scope via trailing Space instead.
 +      return true;
++    case ui::VKEY_T:
++    case ui::VKEY_L:
++      // Cmd+T / Cmd+L toggle the bar closed. The popup widget has its own
++      // focus manager without the browser's accelerator registrations, so
++      // without this the repeat press would fall through to a new tab
++      // (Cmd+T) or the sidebar address bar (Cmd+L).
++      if (event.IsCommandDown() && !event.IsShiftDown() &&
++          !event.IsControlDown() && !event.IsAltDown()) {
++        on_escape_.Run();
++        return true;
++      }
++      return false;
 +    case ui::VKEY_BACK:
 +      // Backspace on empty input exits the scope; otherwise edit text.
 +      if (sender->GetText().empty() && scope_bar_->GetVisible()) {
@@ -2197,4 +2210,3 @@
 +  }
 +}
 +
-
